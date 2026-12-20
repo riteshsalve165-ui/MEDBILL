@@ -1,0 +1,20 @@
+/// Shared MedBill ERP domain layer.
+///
+/// Every MedBill app (Owner, Billing, Salesman, Client, Stock checking,
+/// Delivery) should depend on this package for models, authentication, and
+/// the [MedbillRepository] contract. Version 1 ships [SampleMedbillRepository]
+/// because no backend exists yet.
+library;
+
+export 'src/auth/demo_credentials.dart';
+export 'src/auth/owner_auth.dart';
+export 'src/data/medbill_repository.dart';
+export 'src/data/sample_medbill_repository.dart';
+export 'src/format/dates.dart';
+export 'src/format/money.dart';
+export 'src/models/collection.dart';
+export 'src/models/dashboard_snapshot.dart';
+export 'src/models/owner_session.dart';
+export 'src/models/receivable.dart';
+export 'src/models/sale.dart';
+export 'src/models/stock_item.dart';

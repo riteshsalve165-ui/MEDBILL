@@ -1,0 +1,3 @@
+## 0.1.0
+
+* Shared models, Owner authentication contract, and sample in-memory data.
