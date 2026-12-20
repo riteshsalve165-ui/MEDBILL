@@ -6,12 +6,16 @@
 /// because no backend exists yet.
 library;
 
+export 'src/auth/billing_auth.dart';
 export 'src/auth/demo_credentials.dart';
 export 'src/auth/owner_auth.dart';
+export 'src/billing/bill_math.dart';
 export 'src/data/medbill_repository.dart';
 export 'src/data/sample_medbill_repository.dart';
 export 'src/format/dates.dart';
 export 'src/format/money.dart';
+export 'src/models/bill.dart';
+export 'src/models/billing_session.dart';
 export 'src/models/collection.dart';
 export 'src/models/dashboard_snapshot.dart';
 export 'src/models/owner_session.dart';

@@ -54,9 +54,32 @@ void main() {
     );
   });
 
+  test('sample billing auth is separate from the owner login', () async {
+    final session = await SampleBillingAuth().signIn(
+      username: 'Billing',
+      password: DemoBillingCredentials.password,
+    );
+    expect(session.displayName, DemoBillingCredentials.displayName);
+
+    expect(
+      () => SampleBillingAuth().signIn(
+        username: DemoOwnerCredentials.username,
+        password: DemoOwnerCredentials.password,
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('formats rupees with Indian grouping', () {
     expect(formatInr(48670), '₹48,670');
     expect(formatInr(1234567), '₹12,34,567');
+  });
+
+  test('line GST totals add quantity, rate, and tax', () {
+    final amounts = computeLineAmounts(quantity: 2, rate: 100, gstPercent: 12);
+    expect(amounts.taxableAmount, 200);
+    expect(amounts.gstAmount, 24);
+    expect(amounts.lineTotal, 224);
   });
 
   test('suggested order quantity uses sales and reorder level', () {
@@ -130,5 +153,113 @@ void main() {
 
     final orders = await repository.listPurchaseOrders();
     expect(orders, hasLength(2));
+  });
+
+  test(
+    'sample bills keep Owner invoice totals and outstanding amounts',
+    () async {
+      final bills = await repository.listBills();
+      final sales = await repository.listSales();
+      final receivables = await repository.listReceivables();
+
+      expect(bills, hasLength(sales.length));
+      expect(
+        bills.map((bill) => bill.invoiceNumber).toSet(),
+        sales.map((sale) => sale.invoiceNumber).toSet(),
+      );
+
+      final greenLeaf = bills.firstWhere(
+        (bill) => bill.invoiceNumber == 'INV-2420',
+      );
+      expect(greenLeaf.grandTotal, 15220);
+      expect(greenLeaf.outstandingAmount, 15220);
+      expect(greenLeaf.status, SaleStatus.unpaid);
+      expect(greenLeaf.lines, isNotEmpty);
+      expect(greenLeaf.gstTotal, greaterThan(0));
+
+      final sunrise = bills.firstWhere(
+        (bill) => bill.invoiceNumber == 'INV-2419',
+      );
+      expect(sunrise.grandTotal, 8650);
+      expect(sunrise.paidAmount, 5000);
+      expect(sunrise.outstandingAmount, 3650);
+      expect(sunrise.status, SaleStatus.partial);
+
+      expect(receivables.map((item) => item.invoiceNumber).toSet(), {
+        'INV-2420',
+        'INV-2422',
+        'INV-2419',
+        'INV-2403',
+        'INV-2411',
+        'INV-2388',
+      });
+      expect(
+        receivables.fold<double>(0, (sum, item) => sum + item.amountDue),
+        48920,
+      );
+    },
+  );
+
+  test('creating a bill and recording payment updates outstanding', () async {
+    final created = await repository.createBill(
+      customerName: 'City Care Pharmacy',
+      lines: const [
+        BillDraftLine(sku: 'ORS-21', quantity: 2, rate: 100, gstPercent: 12),
+      ],
+    );
+
+    expect(created.invoiceNumber, 'INV-2423');
+    expect(created.taxableTotal, 200);
+    expect(created.gstTotal, 24);
+    expect(created.grandTotal, 224);
+    expect(created.outstandingAmount, 224);
+    expect(created.status, SaleStatus.unpaid);
+
+    final sales = await repository.listSales();
+    expect(sales.first.invoiceNumber, 'INV-2423');
+    expect((await repository.loadDashboard()).todaySalesCount, 6);
+
+    final partial = await repository.recordPayment(
+      billId: created.id,
+      amount: 100,
+      method: CollectionMethod.upi,
+      reference: 'UPI-90001',
+    );
+    expect(partial.status, SaleStatus.partial);
+    expect(partial.outstandingAmount, 124);
+
+    final paid = await repository.recordPayment(
+      billId: created.id,
+      amount: 124,
+      method: CollectionMethod.cash,
+    );
+    expect(paid.status, SaleStatus.paid);
+    expect(paid.outstandingAmount, 0);
+
+    final payments = await repository.listBillPayments(created.id);
+    expect(payments, hasLength(2));
+    expect(
+      (await repository.listReceivables()).any(
+        (item) => item.invoiceNumber == 'INV-2423',
+      ),
+      isFalse,
+    );
+    expect(
+      (await repository.listCollections()).any(
+        (item) => item.invoiceNumber == 'INV-2423' && item.amount == 100,
+      ),
+      isTrue,
+    );
+  });
+
+  test('rejects a payment larger than the outstanding amount', () async {
+    expect(
+      () => repository.recordPayment(
+        billId: 's-103',
+        amount: 20000,
+        method: CollectionMethod.cash,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
   });
 }
