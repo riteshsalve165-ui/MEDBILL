@@ -66,7 +66,11 @@ class _BillingShellState extends State<BillingShell> {
               key: const Key('newBillButton'),
               onPressed: _openCreateBill,
               icon: const Icon(Icons.add),
-              label: const Text('New bill'),
+              label: Text(
+                widget.repository.supportsErpWrites
+                    ? 'New bill'
+                    : 'New bill (not saved)',
+              ),
             )
           : null,
       bottomNavigationBar: NavigationBar(

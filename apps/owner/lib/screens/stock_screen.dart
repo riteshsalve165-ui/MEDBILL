@@ -15,6 +15,7 @@ class StockScreen extends StatefulWidget {
 
 class _StockScreenState extends State<StockScreen> {
   late Future<_StockView> _future;
+  final _query = TextEditingController();
 
   @override
   void initState() {
@@ -22,9 +23,15 @@ class _StockScreenState extends State<StockScreen> {
     _future = _load();
   }
 
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
   Future<_StockView> _load() async {
     final alerts = await widget.repository.listStockAlerts();
-    final stock = await widget.repository.listStock();
+    final stock = await widget.repository.listStock(query: _query.text);
     return _StockView(alerts: alerts, stock: stock);
   }
 
@@ -112,6 +119,17 @@ class _StockScreenState extends State<StockScreen> {
                     fontWeight: FontWeight.w700,
                     color: MedbillTheme.ink,
                   ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('stockSearchField'),
+                  controller: _query,
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    labelText: 'Search stock',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onSubmitted: (_) => _reload(),
                 ),
                 const SizedBox(height: 8),
                 ...data.stock.map(

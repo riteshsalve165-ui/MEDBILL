@@ -30,7 +30,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
   Future<_AccountsView> _load() async {
     final receivables = await widget.repository.listReceivables();
     final collections = await widget.repository.listCollections();
-    return _AccountsView(receivables: receivables, collections: collections);
+    final parties = await widget.repository.listParties();
+    return _AccountsView(
+      receivables: receivables,
+      collections: collections,
+      parties: parties,
+    );
   }
 
   Future<void> _reload() async {
@@ -151,6 +156,47 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   }),
                 const SizedBox(height: 16),
                 const Text(
+                  'Parties',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: MedbillTheme.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (data.parties.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text('No parties returned by the ERP.'),
+                    ),
+                  )
+                else
+                  ...data.parties.map(
+                    (party) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        child: ListTile(
+                          title: Text(party.name),
+                          subtitle: Text(
+                            [
+                              if ((party.kind ?? '').isNotEmpty) party.kind,
+                              if ((party.phone ?? '').isNotEmpty) party.phone,
+                            ].join(' · '),
+                          ),
+                          trailing: party.outstanding == null
+                              ? null
+                              : Text(
+                                  formatInr(party.outstanding!),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                const Text(
                   'Collections',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
@@ -230,8 +276,13 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _AccountsView {
-  const _AccountsView({required this.receivables, required this.collections});
+  const _AccountsView({
+    required this.receivables,
+    required this.collections,
+    required this.parties,
+  });
 
   final List<Receivable> receivables;
   final List<Collection> collections;
+  final List<Party> parties;
 }

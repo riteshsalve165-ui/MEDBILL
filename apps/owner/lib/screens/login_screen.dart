@@ -4,27 +4,48 @@ import 'package:medbill_core/medbill_core.dart';
 import '../theme.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.auth, required this.onSignedIn});
+  const LoginScreen({
+    super.key,
+    required this.auth,
+    required this.initialServerUrl,
+    required this.onSignedIn,
+  });
 
-  final OwnerAuth auth;
-  final ValueChanged<OwnerSession> onSignedIn;
+  final PinAuth auth;
+  final String initialServerUrl;
+  final ValueChanged<SignedInErp> onSignedIn;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _username = TextEditingController();
-  final _password = TextEditingController();
+  late final TextEditingController _serverUrl;
+  final _pin = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _obscure = true;
   bool _submitting = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _serverUrl = TextEditingController(text: widget.initialServerUrl);
+  }
+
+  @override
+  void didUpdateWidget(LoginScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialServerUrl != widget.initialServerUrl &&
+        _serverUrl.text == oldWidget.initialServerUrl) {
+      _serverUrl.text = widget.initialServerUrl;
+    }
+  }
+
+  @override
   void dispose() {
-    _username.dispose();
-    _password.dispose();
+    _serverUrl.dispose();
+    _pin.dispose();
     super.dispose();
   }
 
@@ -36,8 +57,8 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _submitting = true);
     try {
       final session = await widget.auth.signIn(
-        username: _username.text,
-        password: _password.text,
+        serverUrl: _serverUrl.text,
+        pin: _pin.text,
       );
       if (!mounted) {
         return;
@@ -48,6 +69,11 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       setState(() => _error = error.message);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _error = error.toString());
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
@@ -102,38 +128,42 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Review sales, stock, receivables, and collections for the business.',
+                      'Sign in with the ERP PIN to view live sales, stock, parties, and outstanding amounts.',
                       style: TextStyle(color: MedbillTheme.muted, height: 1.4),
                     ),
                     const SizedBox(height: 28),
                     TextFormField(
-                      key: const Key('usernameField'),
-                      controller: _username,
+                      key: const Key('serverUrlField'),
+                      controller: _serverUrl,
+                      keyboardType: TextInputType.url,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(
-                        labelText: 'Username',
-                        prefixIcon: Icon(Icons.person_outline),
+                        labelText: 'Server URL',
+                        prefixIcon: Icon(Icons.dns_outlined),
                       ),
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Enter the owner username';
+                        try {
+                          normalizeServerUrl(value ?? '');
+                          return null;
+                        } catch (error) {
+                          return error.toString().replaceFirst(
+                            'Invalid argument(s): ',
+                            '',
+                          );
                         }
-                        return null;
                       },
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
-                      key: const Key('passwordField'),
-                      controller: _password,
+                      key: const Key('pinField'),
+                      controller: _pin,
                       obscureText: _obscure,
                       onFieldSubmitted: (_) => _submit(),
-                      autofillHints: const [AutofillHints.password],
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: 'ERP PIN',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Show password' : 'Hide password',
+                          tooltip: _obscure ? 'Show PIN' : 'Hide PIN',
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(
                             _obscure
@@ -143,8 +173,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Enter the password';
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Enter the ERP PIN';
                         }
                         return null;
                       },
@@ -175,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: Border.all(color: const Color(0xFFE1E8E6)),
                       ),
                       child: const Text(
-                        'This first version uses sample data. Demo login: owner / MedBill@2026',
+                        'Phone and ERP PC must be on the same WiFi. Default server: http://10.147.42.82:5059. Firm: RITESH PHARMA.',
                         style: TextStyle(
                           color: MedbillTheme.muted,
                           height: 1.4,

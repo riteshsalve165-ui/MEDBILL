@@ -265,9 +265,23 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                   ),
                 if (bill.outstandingAmount > 0) ...[
                   const SizedBox(height: 16),
+                  if (!widget.repository.supportsErpWrites) ...[
+                    const Text(
+                      LiveErpConfig.savePaymentUnavailable,
+                      key: Key('paymentSaveUnavailable'),
+                      style: TextStyle(
+                        color: MedbillTheme.warning,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   FilledButton(
                     key: const Key('recordPaymentButton'),
-                    onPressed: () => _recordPayment(bill),
+                    onPressed: widget.repository.supportsErpWrites
+                        ? () => _recordPayment(bill)
+                        : null,
                     child: const Text('Record payment'),
                   ),
                 ],

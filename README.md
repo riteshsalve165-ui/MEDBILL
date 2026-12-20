@@ -1,10 +1,9 @@
 # MedBill ERP
 
 MedBill ERP is a set of native Android and iOS apps for a medical distribution
-business. All apps will share one backend and the same bills, stock, accounts,
-and collections.
+business. Owner and Billing read the live ERP over the mobile HTTP API.
 
-This repository currently contains the Owner app and the first Billing app.
+This repository currently contains the Owner app and the Billing app.
 Salesman, Client, Stock checking, and Delivery apps are not started.
 
 ## Layout
@@ -12,70 +11,45 @@ Salesman, Client, Stock checking, and Delivery apps are not started.
 ```
 apps/owner/              Flutter Owner app (Android + iOS)
 apps/billing/            Flutter Billing app (Android + iOS)
-packages/medbill_core/   Shared models, auth, and data contracts
+packages/medbill_core/   Shared models, PIN login, and live ERP access
 ```
 
 Later apps should be added under `apps/` and depend on `packages/medbill_core`.
 They must not keep a separate copy of business data.
 
-## Data layer in this version
+## Live ERP connection
 
-No backend exists yet. Both apps use sample, in-memory data from
-`SampleMedbillRepository`. Owner login is `SampleOwnerAuth`. Billing login is
-`SampleBillingAuth`.
+Both apps sign in with the ERP PIN. The phone and the ERP PC must be on the
+same WiFi.
 
-That sample layer is documented in `packages/medbill_core`. When the shared
-backend is ready, replace those classes with network implementations of
-`MedbillRepository`, `OwnerAuth`, and `BillingAuth`. Keep the interfaces so
-every app reads the same records.
+- Default server URL: `http://10.147.42.82:5059`
+- Firm: `RITESH PHARMA`
+- Login: `POST /api/mobile/login` with `{"pin":"..."}`
+- After login, requests send `Authorization: Bearer <session>` and
+  `Content-Type: application/json`
+- Live reads: status, home, stock, parties, outstanding, sales
+- Sign out: `POST /api/mobile/logout`
 
-Bills created in the Billing app, and payments recorded against those bills,
-are the same invoices, sales, receivables, and collections the Owner app
-shows.
+The user can change the Server URL on the login screen. Port 5058 is not used.
+The desktop `X-ERP-TOKEN` is not stored in the apps.
 
-Demo Owner login:
+This first live version is view-only. Save Bill, Payment, and Purchase Order
+save are not in the mobile API yet. Those actions stay unavailable and are
+marked as not saved to ERP.
 
-- Username: `owner`
-- Password: `MedBill@2026`
+## Owner app
 
-Demo Billing login:
+- ERP PIN login and Server URL
+- Dashboard, Sales, Stock, Orders, and Accounts from the live ERP
+- Shortage, sudden sales, and suggested quantities are computed from live
+  stock and sales when those records include item lines
+- Purchase Order save is unavailable until the mobile API supports it
 
-- Username: `billing`
-- Password: `Billing@2026`
+## Billing app
 
-## Owner app (version 1)
-
-- Owner login
-- Dashboard with today's and recent sales, stock alerts, outstanding
-  receivables, and collections
-- Sales, Stock, Orders, and Accounts screens for the same figures
-- Purchase orders: create a manual order, or auto-generate one from
-  reorder level and recent sales
-- Shortage report for items that are short or below reorder
-- Sudden sales for items whose sales jumped today
-- English mobile UI
-
-## Billing app (version 1)
-
-- Billing user login, separate from the Owner login
-- Create a bill with customer, item lines, quantity, rate, GST, and total
-- Bill list and bill detail
-- Record a payment against a bill
-- Outstanding amount on unpaid or partly paid bills
-- English mobile UI
-
-## Auto purchase quantity
-
-For each item:
-
-`suggested quantity = max(0, sold in the last 7 days + reorder level − quantity on hand)`
-
-The Orders screen shows the item, how much sold, and the suggested quantity.
-Create auto purchase order turns those suggestions into a submitted sample
-purchase order. There is still no backend; orders stay in memory.
-
-Sudden sales: today sold at least 4 units, and either there were no sales in
-the previous 6 days or today is at least twice that earlier daily average.
+- ERP PIN login and Server URL
+- Live bill list, bill detail, parties, and outstanding amounts
+- Save Bill and Payment are unavailable until the mobile API supports them
 
 ## Run the apps
 
@@ -93,21 +67,6 @@ cd apps/billing
 flutter run
 ```
 
-Useful targets:
-
-```bash
-flutter run -d android
-flutter run -d ios          # macOS with Xcode
-flutter test                # from apps/owner or apps/billing
-```
-
-From the repository root you can also run the shared package tests:
-
-```bash
-cd packages/medbill_core
-dart test
-```
-
 ## Verify
 
 ```bash
@@ -116,4 +75,5 @@ cd apps/owner && flutter analyze && flutter test
 cd apps/billing && flutter analyze && flutter test
 ```
 
-iOS builds need a Mac with Xcode. Android builds need the Android SDK.
+iOS builds need a Mac with Xcode. Android builds need the Android SDK and
+allow HTTP cleartext to the local ERP.

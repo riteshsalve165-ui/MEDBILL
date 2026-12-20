@@ -5,10 +5,11 @@ import 'app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  final client = LiveErpClient();
   runApp(
     MedbillBillingApp(
-      auth: SampleBillingAuth(),
-      repository: SampleMedbillRepository(),
+      auth: LiveErpAuth(client),
+      repository: LiveErpRepository(client: client),
     ),
   );
 }

@@ -1,12 +1,38 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medbill_core/medbill_core.dart';
 import 'package:medbill_owner/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FakePinAuth implements PinAuth {
+  FakePinAuth({this.acceptPin = '1234'});
+
+  final String acceptPin;
+
+  @override
+  Future<SignedInErp> signIn({
+    required String serverUrl,
+    required String pin,
+  }) async {
+    if (pin.trim() != acceptPin) {
+      throw AuthException('The ERP PIN or session was rejected.');
+    }
+    return SignedInErp(
+      serverUrl: normalizeServerUrl(serverUrl),
+      firmName: LiveErpConfig.defaultFirmName,
+      displayName: LiveErpConfig.defaultFirmName,
+    );
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
 
 void main() {
   final clock = DateTime(2026, 12, 20, 17, 0);
 
   Future<void> pumpApp(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -14,34 +40,39 @@ void main() {
 
     await tester.pumpWidget(
       MedbillOwnerApp(
-        auth: SampleOwnerAuth(),
+        auth: FakePinAuth(),
         repository: SampleMedbillRepository(now: () => clock),
         now: () => clock,
+        initialServerUrl: LiveErpConfig.defaultServerUrl,
       ),
     );
     await tester.pumpAndSettle();
   }
 
   Future<void> signIn(WidgetTester tester) async {
-    await tester.enterText(find.byKey(const Key('usernameField')), 'owner');
-    await tester.enterText(
-      find.byKey(const Key('passwordField')),
-      DemoOwnerCredentials.password,
+    expect(find.byKey(const Key('serverUrlField')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('serverUrlField')))
+          .controller
+          ?.text,
+      LiveErpConfig.defaultServerUrl,
     );
+    await tester.enterText(find.byKey(const Key('pinField')), '1234');
     await tester.tap(find.byKey(const Key('signInButton')));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('rejects an incorrect owner password', (tester) async {
+  testWidgets('rejects an incorrect ERP PIN', (tester) async {
     await pumpApp(tester);
 
-    await tester.enterText(find.byKey(const Key('usernameField')), 'owner');
-    await tester.enterText(find.byKey(const Key('passwordField')), 'wrong');
+    await tester.enterText(find.byKey(const Key('pinField')), 'wrong');
     await tester.tap(find.byKey(const Key('signInButton')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('loginError')), findsOneWidget);
     expect(find.text('Owner dashboard'), findsNothing);
+    expect(find.textContaining('Demo login'), findsNothing);
   });
 
   testWidgets('signs in and shows today\'s dashboard figures', (tester) async {
@@ -49,7 +80,7 @@ void main() {
     await signIn(tester);
 
     expect(find.text('Owner dashboard'), findsOneWidget);
-    expect(find.text('MedBill Distributors'), findsOneWidget);
+    expect(find.text('RITESH PHARMA'), findsOneWidget);
     expect(find.text("Today's sales"), findsOneWidget);
     expect(find.text('₹48,670'), findsOneWidget);
     expect(find.text('Collections'), findsWidgets);

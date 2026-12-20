@@ -376,9 +376,23 @@ class _CreateBillScreenState extends State<CreateBillScreen> {
                 ),
               ],
               const SizedBox(height: 16),
+              if (!widget.repository.supportsErpWrites) ...[
+                const Text(
+                  LiveErpConfig.saveBillUnavailable,
+                  key: Key('saveBillUnavailable'),
+                  style: TextStyle(
+                    color: MedbillTheme.warning,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               FilledButton(
                 key: const Key('saveBillButton'),
-                onPressed: _saving ? null : _save,
+                onPressed: _saving || !widget.repository.supportsErpWrites
+                    ? null
+                    : _save,
                 child: Text(_saving ? 'Saving…' : 'Save bill'),
               ),
             ],

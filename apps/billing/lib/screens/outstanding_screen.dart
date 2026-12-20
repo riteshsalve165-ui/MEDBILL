@@ -22,16 +22,22 @@ class OutstandingScreen extends StatefulWidget {
 }
 
 class _OutstandingScreenState extends State<OutstandingScreen> {
-  late Future<List<Bill>> _future;
+  late Future<_OutstandingView> _future;
 
   @override
   void initState() {
     super.initState();
-    _future = widget.repository.listBills();
+    _future = _load();
+  }
+
+  Future<_OutstandingView> _load() async {
+    final bills = await widget.repository.listBills();
+    final receivables = await widget.repository.listReceivables();
+    return _OutstandingView(bills: bills, receivables: receivables);
   }
 
   Future<void> _reload() async {
-    final next = widget.repository.listBills();
+    final next = _load();
     setState(() {
       _future = next;
     });
@@ -58,7 +64,7 @@ class _OutstandingScreenState extends State<OutstandingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Outstanding')),
-      body: FutureBuilder<List<Bill>>(
+      body: FutureBuilder<_OutstandingView>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
@@ -73,15 +79,21 @@ class _OutstandingScreenState extends State<OutstandingScreen> {
             );
           }
           final today = widget.now();
+          final data = snapshot.data!;
           final bills =
-              snapshot.data!
-                  .where((bill) => bill.outstandingAmount > 0)
-                  .toList()
+              data.bills.where((bill) => bill.outstandingAmount > 0).toList()
                 ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-          final total = bills.fold<double>(
-            0,
-            (sum, bill) => sum + bill.outstandingAmount,
-          );
+          final useReceivables = bills.isEmpty && data.receivables.isNotEmpty;
+          final total = useReceivables
+              ? data.receivables.fold<double>(
+                  0,
+                  (sum, item) => sum + item.amountDue,
+                )
+              : bills.fold<double>(
+                  0,
+                  (sum, bill) => sum + bill.outstandingAmount,
+                );
+          final count = useReceivables ? data.receivables.length : bills.length;
 
           return RefreshIndicator(
             onRefresh: _reload,
@@ -109,7 +121,7 @@ class _OutstandingScreenState extends State<OutstandingScreen> {
                           ),
                         ),
                         Text(
-                          '${bills.length} unpaid or partly paid bills',
+                          '$count unpaid or partly paid bills',
                           style: const TextStyle(color: MedbillTheme.muted),
                         ),
                       ],
@@ -117,13 +129,38 @@ class _OutstandingScreenState extends State<OutstandingScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (bills.isEmpty)
+                if (count == 0)
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text('Every bill is fully paid.'),
                     ),
                   )
+                else if (useReceivables)
+                  ...data.receivables.map((item) {
+                    final overdue = item.isOverdueOn(today);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        child: ListTile(
+                          key: Key('outstanding-${item.invoiceNumber}'),
+                          title: Text(item.customerName),
+                          subtitle: Text(
+                            '${item.invoiceNumber} · due ${formatDayMonth(item.dueDate)}',
+                          ),
+                          trailing: Text(
+                            formatInr(item.amountDue),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: overdue
+                                  ? MedbillTheme.danger
+                                  : MedbillTheme.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  })
                 else
                   ...bills.map((bill) {
                     final overdue = DateTime(today.year, today.month, today.day)
@@ -199,4 +236,11 @@ class _OutstandingScreenState extends State<OutstandingScreen> {
       ),
     );
   }
+}
+
+class _OutstandingView {
+  const _OutstandingView({required this.bills, required this.receivables});
+
+  final List<Bill> bills;
+  final List<Receivable> receivables;
 }

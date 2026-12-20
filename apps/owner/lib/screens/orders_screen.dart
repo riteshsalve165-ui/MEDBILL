@@ -124,9 +124,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Shortage, sudden sales, and purchase orders from sample stock and sales.',
-                  style: TextStyle(color: MedbillTheme.muted),
+                Text(
+                  widget.repository.supportsErpWrites
+                      ? 'Shortage, sudden sales, and purchase orders from current stock and sales.'
+                      : 'Live stock and sales view. Purchase Order save is not in the mobile API yet, so orders are not saved to ERP.',
+                  style: const TextStyle(color: MedbillTheme.muted),
                 ),
                 const SizedBox(height: 18),
                 const Text(
@@ -193,9 +195,29 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   onChanged: (value) => setState(() => _supplier = value),
                 ),
                 const SizedBox(height: 12),
+                if (!widget.repository.supportsErpWrites) ...[
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text(
+                        LiveErpConfig.savePurchaseOrderUnavailable,
+                        key: Key('poSaveUnavailable'),
+                        style: TextStyle(
+                          color: MedbillTheme.warning,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 FilledButton(
                   key: const Key('createAutoPoButton'),
-                  onPressed: data.suggestions.isEmpty || _creatingAuto
+                  onPressed:
+                      !widget.repository.supportsErpWrites ||
+                          data.suggestions.isEmpty ||
+                          _creatingAuto
                       ? null
                       : _createAutoOrder,
                   child: Text(
@@ -205,7 +227,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 const SizedBox(height: 8),
                 OutlinedButton(
                   key: const Key('createManualPoButton'),
-                  onPressed: _openManualForm,
+                  onPressed: widget.repository.supportsErpWrites
+                      ? _openManualForm
+                      : null,
                   child: const Text('New purchase order'),
                 ),
                 const SizedBox(height: 18),

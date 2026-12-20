@@ -3,6 +3,7 @@ import '../format/dates.dart';
 import '../models/bill.dart';
 import '../models/collection.dart';
 import '../models/dashboard_snapshot.dart';
+import '../models/party.dart';
 import '../models/purchase_order.dart';
 import '../models/receivable.dart';
 import '../models/sale.dart';
@@ -720,7 +721,33 @@ class SampleMedbillRepository implements MedbillRepository {
   }
 
   @override
-  Future<List<StockItem>> listStock() async => List.unmodifiable(_stock);
+  bool get supportsErpWrites => true;
+
+  @override
+  Future<List<StockItem>> listStock({String query = ''}) async {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) {
+      return List.unmodifiable(_stock);
+    }
+    return [
+      for (final item in _stock)
+        if (item.sku.toLowerCase().contains(needle) ||
+            item.productName.toLowerCase().contains(needle) ||
+            item.batchNumber.toLowerCase().contains(needle))
+          item,
+    ];
+  }
+
+  @override
+  Future<List<Party>> listParties({String query = ''}) async {
+    final names = {for (final bill in _bills) bill.customerName};
+    final needle = query.trim().toLowerCase();
+    return [
+      for (final name in names)
+        if (needle.isEmpty || name.toLowerCase().contains(needle))
+          Party(id: name, name: name, kind: 'customer'),
+    ];
+  }
 
   @override
   Future<List<StockAlert>> listStockAlerts() async => _alertsFor(_now());
