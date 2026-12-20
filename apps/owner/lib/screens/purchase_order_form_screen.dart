@@ -197,9 +197,22 @@ class _PurchaseOrderFormScreenState extends State<PurchaseOrderFormScreen> {
                 ),
               ],
               const SizedBox(height: 12),
+              if (!widget.repository.supportsErpWrites) ...[
+                const Text(
+                  LiveErpConfig.savePurchaseOrderUnavailable,
+                  key: Key('poSaveUnavailable'),
+                  style: TextStyle(
+                    color: MedbillTheme.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               FilledButton(
                 key: const Key('saveManualPoButton'),
-                onPressed: _saving ? null : _save,
+                onPressed: _saving || !widget.repository.supportsErpWrites
+                    ? null
+                    : _save,
                 child: Text(_saving ? 'Saving…' : 'Submit purchase order'),
               ),
             ],

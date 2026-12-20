@@ -8,3 +8,11 @@ class DemoOwnerCredentials {
   static const displayName = 'Business Owner';
   static const businessName = 'MedBill Distributors';
 }
+
+/// Sample Billing login, separate from the Owner demo account.
+class DemoBillingCredentials {
+  static const username = 'billing';
+  static const password = 'Billing@2026';
+  static const displayName = 'Billing Desk';
+  static const businessName = 'MedBill Distributors';
+}

@@ -8,6 +8,8 @@ class Collection {
     required this.collectedAt,
     required this.method,
     this.reference,
+    this.billId,
+    this.invoiceNumber,
   });
 
   final String id;
@@ -16,6 +18,8 @@ class Collection {
   final DateTime collectedAt;
   final CollectionMethod method;
   final String? reference;
+  final String? billId;
+  final String? invoiceNumber;
 
   String get methodLabel => switch (method) {
     CollectionMethod.cash => 'Cash',
