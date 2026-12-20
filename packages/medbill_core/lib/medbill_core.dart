@@ -15,6 +15,8 @@ export 'src/format/money.dart';
 export 'src/models/collection.dart';
 export 'src/models/dashboard_snapshot.dart';
 export 'src/models/owner_session.dart';
+export 'src/models/purchase_order.dart';
 export 'src/models/receivable.dart';
 export 'src/models/sale.dart';
 export 'src/models/stock_item.dart';
+export 'src/purchasing/purchasing_math.dart';

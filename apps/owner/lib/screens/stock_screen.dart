@@ -30,7 +30,9 @@ class _StockScreenState extends State<StockScreen> {
 
   Future<void> _reload() async {
     final next = _load();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     await next;
   }
 
@@ -68,7 +70,7 @@ class _StockScreenState extends State<StockScreen> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Low stock, near-expiry, and expired batches.',
+                  'Low stock, near-expiry, and expired batches. Open Orders for the shortage report.',
                   style: TextStyle(color: MedbillTheme.muted),
                 ),
                 const SizedBox(height: 12),

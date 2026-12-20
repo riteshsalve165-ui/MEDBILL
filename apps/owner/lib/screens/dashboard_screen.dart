@@ -14,6 +14,7 @@ class DashboardScreen extends StatefulWidget {
     required this.now,
     required this.onOpenSales,
     required this.onOpenStock,
+    required this.onOpenOrders,
     required this.onOpenAccounts,
     required this.onSignedOut,
   });
@@ -23,6 +24,7 @@ class DashboardScreen extends StatefulWidget {
   final DateTime Function() now;
   final VoidCallback onOpenSales;
   final VoidCallback onOpenStock;
+  final VoidCallback onOpenOrders;
   final VoidCallback onOpenAccounts;
   final VoidCallback onSignedOut;
 
@@ -41,7 +43,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _reload() async {
     final next = widget.repository.loadDashboard();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     await next;
   }
 
@@ -75,6 +79,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               now: widget.now,
               onOpenSales: widget.onOpenSales,
               onOpenStock: widget.onOpenStock,
+              onOpenOrders: widget.onOpenOrders,
               onOpenAccounts: widget.onOpenAccounts,
             ),
           );
@@ -91,6 +96,7 @@ class _DashboardBody extends StatelessWidget {
     required this.now,
     required this.onOpenSales,
     required this.onOpenStock,
+    required this.onOpenOrders,
     required this.onOpenAccounts,
   });
 
@@ -99,6 +105,7 @@ class _DashboardBody extends StatelessWidget {
   final DateTime Function() now;
   final VoidCallback onOpenSales;
   final VoidCallback onOpenStock;
+  final VoidCallback onOpenOrders;
   final VoidCallback onOpenAccounts;
 
   @override
@@ -169,6 +176,22 @@ class _DashboardBody extends StatelessWidget {
                   onTap: onOpenStock,
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                key: const Key('dashboardOrdersLink'),
+                leading: const Icon(
+                  Icons.shopping_cart_outlined,
+                  color: MedbillTheme.teal,
+                ),
+                title: const Text('Purchase orders'),
+                subtitle: const Text(
+                  'Shortage report, sudden sales, and auto reorder',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onOpenOrders,
+              ),
             ),
             const SizedBox(height: 22),
             const SectionHeader(title: 'Sales, last 7 days'),

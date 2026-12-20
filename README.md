@@ -37,8 +37,25 @@ Demo Owner login:
 - Owner login
 - Dashboard with today's and recent sales, stock alerts, outstanding
   receivables, and collections
-- Sales, Stock, and Accounts screens for the same figures
+- Sales, Stock, Orders, and Accounts screens for the same figures
+- Purchase orders: create a manual order, or auto-generate one from
+  reorder level and recent sales
+- Shortage report for items that are short or below reorder
+- Sudden sales for items whose sales jumped today
 - English mobile UI
+
+## Auto purchase quantity
+
+For each item:
+
+`suggested quantity = max(0, sold in the last 7 days + reorder level − quantity on hand)`
+
+The Orders screen shows the item, how much sold, and the suggested quantity.
+Create auto purchase order turns those suggestions into a submitted sample
+purchase order. There is still no backend; orders stay in memory.
+
+Sudden sales: today sold at least 4 units, and either there were no sales in
+the previous 6 days or today is at least twice that earlier daily average.
 
 ## Run the Owner app
 

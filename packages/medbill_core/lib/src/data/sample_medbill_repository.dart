@@ -1,9 +1,11 @@
 import '../format/dates.dart';
 import '../models/collection.dart';
 import '../models/dashboard_snapshot.dart';
+import '../models/purchase_order.dart';
 import '../models/receivable.dart';
 import '../models/sale.dart';
 import '../models/stock_item.dart';
+import '../purchasing/purchasing_math.dart';
 import 'medbill_repository.dart';
 
 /// In-memory sample data for the first Owner app version.
@@ -17,6 +19,13 @@ class SampleMedbillRepository implements MedbillRepository {
     : _now = now ?? DateTime.now;
 
   final DateTime Function() _now;
+  final List<PurchaseOrder> _purchaseOrders = [];
+  int _poSequence = 1001;
+
+  static const suppliers = <String>[
+    'Apex Pharma Supply',
+    'MediSource Distributors',
+  ];
 
   DateTime get _today {
     final value = _now();
@@ -29,141 +38,207 @@ class SampleMedbillRepository implements MedbillRepository {
         .add(Duration(hours: hour, minutes: minute));
   }
 
+  SaleLine _line(String sku, int quantity) {
+    final item = _stock.firstWhere((stock) => stock.sku == sku);
+    return SaleLine(
+      sku: item.sku,
+      productName: item.productName,
+      quantity: quantity,
+      unit: item.unit,
+    );
+  }
+
+  Sale _sale({
+    required String id,
+    required String invoiceNumber,
+    required String customerName,
+    required DateTime billedAt,
+    required double amount,
+    required SaleStatus status,
+    required List<SaleLine> lines,
+  }) {
+    return Sale(
+      id: id,
+      invoiceNumber: invoiceNumber,
+      customerName: customerName,
+      billedAt: billedAt,
+      amount: amount,
+      itemCount: lines.fold<int>(0, (sum, line) => sum + line.quantity),
+      status: status,
+      lines: lines,
+    );
+  }
+
   List<Sale> get _sales => [
-    Sale(
+    _sale(
       id: 's-101',
       invoiceNumber: 'INV-2418',
       customerName: 'City Care Pharmacy',
       billedAt: _at(0, 9, 15),
       amount: 12480,
-      itemCount: 14,
       status: SaleStatus.paid,
+      lines: [_line('PCM-650', 8), _line('AMX-500', 4), _line('ORS-21', 2)],
     ),
-    Sale(
+    _sale(
       id: 's-102',
       invoiceNumber: 'INV-2419',
       customerName: 'Sunrise Clinic',
       billedAt: _at(0, 10, 40),
       amount: 8650,
-      itemCount: 9,
       status: SaleStatus.partial,
+      lines: [_line('AZI-500', 6), _line('CTZ-10', 3)],
     ),
-    Sale(
+    _sale(
       id: 's-103',
       invoiceNumber: 'INV-2420',
       customerName: 'Green Leaf Medicals',
       billedAt: _at(0, 12, 5),
       amount: 15220,
-      itemCount: 18,
       status: SaleStatus.unpaid,
+      lines: [
+        _line('PCM-650', 6),
+        _line('VTD-60', 4),
+        _line('INS-GLR', 2),
+        _line('GLV-M', 6),
+      ],
     ),
-    Sale(
+    _sale(
       id: 's-104',
       invoiceNumber: 'INV-2421',
       customerName: 'Hope Hospital Stores',
       billedAt: _at(0, 14, 20),
       amount: 7340,
-      itemCount: 7,
       status: SaleStatus.paid,
+      lines: [_line('AMX-500', 3), _line('ORS-21', 4)],
     ),
-    Sale(
+    _sale(
       id: 's-105',
       invoiceNumber: 'INV-2422',
       customerName: 'Wellness Point Chemist',
       billedAt: _at(0, 16, 10),
       amount: 4980,
-      itemCount: 6,
       status: SaleStatus.unpaid,
+      lines: [_line('AZI-500', 5), _line('PCM-650', 1), _line('CF-100', 4)],
     ),
-    Sale(
+    _sale(
       id: 's-091',
       invoiceNumber: 'INV-2410',
       customerName: 'City Care Pharmacy',
       billedAt: _at(1, 11, 0),
       amount: 11040,
-      itemCount: 12,
       status: SaleStatus.paid,
+      lines: [_line('PCM-650', 4), _line('AMX-500', 3), _line('ORS-21', 5)],
     ),
-    Sale(
+    _sale(
       id: 's-092',
       invoiceNumber: 'INV-2411',
       customerName: 'Northside Pharmacy',
       billedAt: _at(1, 15, 30),
       amount: 6780,
-      itemCount: 8,
       status: SaleStatus.partial,
+      lines: [_line('CTZ-10', 2), _line('VTD-60', 2), _line('GLV-M', 4)],
     ),
-    Sale(
+    _sale(
       id: 's-093',
       invoiceNumber: 'INV-2412',
       customerName: 'Sunrise Clinic',
       billedAt: _at(1, 17, 45),
       amount: 9320,
-      itemCount: 10,
       status: SaleStatus.paid,
+      lines: [
+        _line('AZI-500', 2),
+        _line('INS-GLR', 1),
+        _line('PCM-650', 3),
+        _line('ORS-21', 4),
+      ],
     ),
-    Sale(
+    _sale(
       id: 's-081',
       invoiceNumber: 'INV-2402',
       customerName: 'Green Leaf Medicals',
       billedAt: _at(2, 10, 20),
       amount: 14110,
-      itemCount: 16,
       status: SaleStatus.paid,
+      lines: [_line('PCM-650', 5), _line('AMX-500', 4), _line('ORS-21', 7)],
     ),
-    Sale(
+    _sale(
       id: 's-082',
       invoiceNumber: 'INV-2403',
       customerName: 'Hope Hospital Stores',
       billedAt: _at(2, 13, 50),
       amount: 18840,
-      itemCount: 21,
       status: SaleStatus.unpaid,
+      lines: [
+        _line('AZI-500', 3),
+        _line('VTD-60', 3),
+        _line('INS-GLR', 2),
+        _line('GLV-M', 5),
+        _line('CTZ-10', 4),
+        _line('AMX-500', 4),
+        _line('CF-100', 2),
+      ],
     ),
-    Sale(
+    _sale(
       id: 's-071',
       invoiceNumber: 'INV-2394',
       customerName: 'Wellness Point Chemist',
       billedAt: _at(3, 9, 40),
       amount: 7560,
-      itemCount: 8,
       status: SaleStatus.paid,
+      lines: [_line('PCM-650', 3), _line('ORS-21', 5)],
     ),
-    Sale(
+    _sale(
       id: 's-072',
       invoiceNumber: 'INV-2395',
       customerName: 'City Care Pharmacy',
       billedAt: _at(3, 16, 5),
       amount: 10290,
-      itemCount: 11,
       status: SaleStatus.paid,
+      lines: [
+        _line('AMX-500', 4),
+        _line('AZI-500', 2),
+        _line('VTD-60', 2),
+        _line('GLV-M', 3),
+      ],
     ),
-    Sale(
+    _sale(
       id: 's-061',
       invoiceNumber: 'INV-2388',
       customerName: 'Northside Pharmacy',
       billedAt: _at(4, 12, 15),
       amount: 8450,
-      itemCount: 9,
       status: SaleStatus.partial,
+      lines: [_line('PCM-650', 3), _line('CTZ-10', 2), _line('ORS-21', 4)],
     ),
-    Sale(
+    _sale(
       id: 's-051',
       invoiceNumber: 'INV-2380',
       customerName: 'Sunrise Clinic',
       billedAt: _at(5, 11, 25),
       amount: 12670,
-      itemCount: 13,
       status: SaleStatus.paid,
+      lines: [
+        _line('AMX-500', 5),
+        _line('AZI-500', 2),
+        _line('VTD-60', 3),
+        _line('INS-GLR', 1),
+        _line('GLV-M', 2),
+      ],
     ),
-    Sale(
+    _sale(
       id: 's-041',
       invoiceNumber: 'INV-2372',
       customerName: 'Hope Hospital Stores',
       billedAt: _at(6, 14, 0),
       amount: 16320,
-      itemCount: 19,
       status: SaleStatus.paid,
+      lines: [
+        _line('PCM-650', 6),
+        _line('ORS-21', 8),
+        _line('AMX-500', 3),
+        _line('CTZ-10', 2),
+        _line('CF-100', 2),
+      ],
     ),
   ];
 
@@ -239,6 +314,15 @@ class SampleMedbillRepository implements MedbillRepository {
       reorderLevel: 20,
       unit: 'strips',
       expiresOn: _today.add(const Duration(days: 210)),
+    ),
+    StockItem(
+      sku: 'CF-100',
+      productName: 'Cough syrup 100 ml',
+      batchNumber: 'CF2410J',
+      quantity: 0,
+      reorderLevel: 16,
+      unit: 'bottles',
+      expiresOn: _today.add(const Duration(days: 160)),
     ),
   ];
 
@@ -367,6 +451,62 @@ class SampleMedbillRepository implements MedbillRepository {
     return alerts;
   }
 
+  int _soldOn(String sku, DateTime day) {
+    var total = 0;
+    for (final sale in _sales) {
+      if (!isSameDay(sale.billedAt, day)) {
+        continue;
+      }
+      for (final line in sale.lines) {
+        if (line.sku == sku) {
+          total += line.quantity;
+        }
+      }
+    }
+    return total;
+  }
+
+  int _soldLast7Days(String sku) {
+    var total = 0;
+    for (var daysAgo = 0; daysAgo < 7; daysAgo++) {
+      total += _soldOn(sku, _today.subtract(Duration(days: daysAgo)));
+    }
+    return total;
+  }
+
+  double _previousDailyAverage(String sku) {
+    var total = 0;
+    for (var daysAgo = 1; daysAgo <= 6; daysAgo++) {
+      total += _soldOn(sku, _today.subtract(Duration(days: daysAgo)));
+    }
+    return total / 6;
+  }
+
+  PurchaseOrder _storeOrder({
+    required String supplierName,
+    required PurchaseOrderSource source,
+    required List<PurchaseOrderLine> lines,
+  }) {
+    if (supplierName.trim().isEmpty) {
+      throw ArgumentError('Choose a supplier.');
+    }
+    if (lines.isEmpty) {
+      throw ArgumentError('Add at least one item to the purchase order.');
+    }
+    final order = PurchaseOrder(
+      id: 'po-$_poSequence',
+      poNumber: 'PO-$_poSequence',
+      supplierName: supplierName.trim(),
+      createdAt: _now(),
+      source: source,
+      status: PurchaseOrderStatus.submitted,
+      lines: lines,
+    );
+    _poSequence += 1;
+    _purchaseOrders.insert(0, order);
+    return order;
+  }
+
   @override
   Future<DashboardSnapshot> loadDashboard() async {
     final now = _now();
@@ -441,5 +581,140 @@ class SampleMedbillRepository implements MedbillRepository {
     final items = [..._collections]
       ..sort((a, b) => b.collectedAt.compareTo(a.collectedAt));
     return items;
+  }
+
+  @override
+  Future<List<ReorderSuggestion>> suggestPurchaseOrder() async {
+    final suggestions = <ReorderSuggestion>[];
+    for (final item in _stock) {
+      final sold = _soldLast7Days(item.sku);
+      final suggested = suggestedOrderQuantity(
+        quantityOnHand: item.quantity,
+        reorderLevel: item.reorderLevel,
+        soldLast7Days: sold,
+      );
+      if (suggested > 0) {
+        suggestions.add(
+          ReorderSuggestion(
+            item: item,
+            soldLast7Days: sold,
+            suggestedQuantity: suggested,
+          ),
+        );
+      }
+    }
+    suggestions.sort(
+      (a, b) => b.suggestedQuantity.compareTo(a.suggestedQuantity),
+    );
+    return suggestions;
+  }
+
+  @override
+  Future<List<ShortageItem>> shortageReport() async {
+    final items = <ShortageItem>[];
+    for (final item in _stock) {
+      if (item.quantity > item.reorderLevel) {
+        continue;
+      }
+      items.add(
+        ShortageItem(
+          item: item,
+          kind: item.quantity == 0
+              ? ShortageKind.short
+              : ShortageKind.belowReorder,
+          shortfall: item.reorderLevel - item.quantity,
+          soldLast7Days: _soldLast7Days(item.sku),
+        ),
+      );
+    }
+    items.sort((a, b) => b.shortfall.compareTo(a.shortfall));
+    return items;
+  }
+
+  @override
+  Future<List<SuddenSale>> suddenSales() async {
+    final items = <SuddenSale>[];
+    for (final item in _stock) {
+      final todayQuantity = _soldOn(item.sku, _today);
+      final previousDailyAverage = _previousDailyAverage(item.sku);
+      if (isSuddenSale(
+        todayQuantity: todayQuantity,
+        previousDailyAverage: previousDailyAverage,
+      )) {
+        items.add(
+          SuddenSale(
+            item: item,
+            todayQuantity: todayQuantity,
+            previousDailyAverage: previousDailyAverage,
+          ),
+        );
+      }
+    }
+    items.sort((a, b) => b.todayQuantity.compareTo(a.todayQuantity));
+    return items;
+  }
+
+  @override
+  Future<List<PurchaseOrder>> listPurchaseOrders() async =>
+      List.unmodifiable(_purchaseOrders);
+
+  @override
+  Future<List<String>> listSuppliers() async => suppliers;
+
+  @override
+  Future<PurchaseOrder> createAutoPurchaseOrder({
+    required String supplierName,
+  }) async {
+    final suggestions = await suggestPurchaseOrder();
+    return _storeOrder(
+      supplierName: supplierName,
+      source: PurchaseOrderSource.auto,
+      lines: [
+        for (final suggestion in suggestions)
+          PurchaseOrderLine(
+            sku: suggestion.item.sku,
+            productName: suggestion.item.productName,
+            quantity: suggestion.suggestedQuantity,
+            unit: suggestion.item.unit,
+            soldLast7Days: suggestion.soldLast7Days,
+            quantityOnHand: suggestion.item.quantity,
+            reorderLevel: suggestion.item.reorderLevel,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<PurchaseOrder> createPurchaseOrder({
+    required String supplierName,
+    required List<PurchaseOrderDraftLine> lines,
+  }) async {
+    final stockBySku = {for (final item in _stock) item.sku: item};
+    final orderLines = <PurchaseOrderLine>[];
+    for (final line in lines) {
+      if (line.quantity <= 0) {
+        continue;
+      }
+      final item = stockBySku[line.sku];
+      if (item == null) {
+        throw ArgumentError('Unknown item ${line.sku}.');
+      }
+      orderLines.add(
+        PurchaseOrderLine(
+          sku: item.sku,
+          productName: item.productName,
+          quantity: line.quantity,
+          unit: item.unit,
+          soldLast7Days: _soldLast7Days(item.sku),
+          quantityOnHand: item.quantity,
+          reorderLevel: item.reorderLevel,
+        ),
+      );
+    }
+    return _storeOrder(
+      supplierName: supplierName,
+      source: PurchaseOrderSource.manual,
+      lines: orderLines,
+    );
   }
 }

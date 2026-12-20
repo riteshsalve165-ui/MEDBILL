@@ -4,11 +4,16 @@ Shared Dart library for MedBill ERP.
 
 This package holds the records every future app will share:
 
-- bills / sales
+- bills / sales, including item lines
 - stock and stock alerts
 - outstanding receivables
 - collections
+- purchase orders, shortage report, and sudden sales
 - Owner authentication contract
+
+## Auto purchase quantity
+
+`suggested quantity = max(0, sold in the last 7 days + reorder level − quantity on hand)`
 
 ## Data layer in version 1
 

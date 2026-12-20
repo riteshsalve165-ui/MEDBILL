@@ -3,6 +3,7 @@ import 'package:medbill_core/medbill_core.dart';
 
 import 'accounts_screen.dart';
 import 'dashboard_screen.dart';
+import 'orders_screen.dart';
 import 'sales_screen.dart';
 import 'stock_screen.dart';
 
@@ -36,11 +37,13 @@ class _OwnerShellState extends State<OwnerShell> {
         now: widget.now,
         onOpenSales: () => setState(() => _index = 1),
         onOpenStock: () => setState(() => _index = 2),
-        onOpenAccounts: () => setState(() => _index = 3),
+        onOpenOrders: () => setState(() => _index = 3),
+        onOpenAccounts: () => setState(() => _index = 4),
         onSignedOut: widget.onSignedOut,
       ),
       SalesScreen(repository: widget.repository, now: widget.now),
       StockScreen(repository: widget.repository),
+      OrdersScreen(repository: widget.repository, now: widget.now),
       AccountsScreen(repository: widget.repository, now: widget.now),
     ];
 
@@ -64,6 +67,11 @@ class _OwnerShellState extends State<OwnerShell> {
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
             label: 'Stock',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.shopping_cart_outlined),
+            selectedIcon: Icon(Icons.shopping_cart),
+            label: 'Orders',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),

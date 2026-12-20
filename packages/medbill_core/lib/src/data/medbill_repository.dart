@@ -1,5 +1,6 @@
 import '../models/collection.dart';
 import '../models/dashboard_snapshot.dart';
+import '../models/purchase_order.dart';
 import '../models/receivable.dart';
 import '../models/sale.dart';
 import '../models/stock_item.dart';
@@ -8,8 +9,8 @@ import '../models/stock_item.dart';
 ///
 /// Version 1 uses [SampleMedbillRepository]. A later backend implementation
 /// should keep this contract so Billing, Salesman, Client, Stock checking,
-/// Delivery, and Owner apps all see the same bills, stock, accounts, and
-/// collections.
+/// Delivery, and Owner apps all see the same bills, stock, accounts,
+/// collections, and purchase orders.
 abstract class MedbillRepository {
   Future<DashboardSnapshot> loadDashboard();
 
@@ -22,4 +23,21 @@ abstract class MedbillRepository {
   Future<List<Receivable>> listReceivables();
 
   Future<List<Collection>> listCollections();
+
+  Future<List<ReorderSuggestion>> suggestPurchaseOrder();
+
+  Future<List<ShortageItem>> shortageReport();
+
+  Future<List<SuddenSale>> suddenSales();
+
+  Future<List<PurchaseOrder>> listPurchaseOrders();
+
+  Future<List<String>> listSuppliers();
+
+  Future<PurchaseOrder> createAutoPurchaseOrder({required String supplierName});
+
+  Future<PurchaseOrder> createPurchaseOrder({
+    required String supplierName,
+    required List<PurchaseOrderDraftLine> lines,
+  });
 }

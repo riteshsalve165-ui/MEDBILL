@@ -25,7 +25,9 @@ class _SalesScreenState extends State<SalesScreen> {
 
   Future<void> _reload() async {
     final next = widget.repository.listSales();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     await next;
   }
 
