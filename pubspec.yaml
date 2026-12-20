@@ -1,0 +1,10 @@
+name: medbill_workspace
+description: MedBill ERP workspace. Shared data lives in packages/medbill_core. Apps live under apps/.
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - packages/medbill_core
+  - apps/owner
